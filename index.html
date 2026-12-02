@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TOD Calc & Roster Bidding</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2322c55e'/><text x='50' y='65' font-family='system-ui' font-size='45' font-weight='bold' fill='white' text-anchor='middle'>$</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2322c55e'/><text x='50' y='65' font-family='system-ui' font-size='45' font-weight='bold' fill='white' text-anchor='middle'>$</text></svg>">
+    <style>
+        :root {
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --text: #000000;
+            --sec: #8e8e93;
+            --brd: #e5e5ea;
+            --tint: #007aff;
+            --go: #34c759;
+            --warn: #ff9500;
+            --danger: #ff3b30;
+            --seg-bg: #e3e3e8;
+            --seg-active: #ffffff;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #000000;
+                --card: #1c1c1e;
+                --text: #ffffff;
+                --brd: #2c2c2e;
+                --seg-bg: #1c1c1e;
+                --seg-active: #3a3a3c;
+            }
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .box {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            margin-top: 6px;
+            padding-bottom: 24px;
+        }
+
+        /* iOS Segmented Control */
+        .segmented-control {
+            display: flex;
+            background: var(--seg-bg);
+            padding: 3px;
+            border-radius: 10px;
+            position: relative;
+        }
+        .seg-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            line-height: 1.2;
+        }
+        .seg-btn.active {
+            background: var(--seg-active);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .tab-panel {
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .tab-panel.active {
+            display: flex;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .row label {
+            color: var(--sec);
+            font-size: 15px;
+        }
+        .time-inputs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .time-inputs span {
+            color: var(--sec);
+            font-weight: 600;
+        }
+        select, input {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 16px;
+            text-align: right;
+            outline: none;
+        }
+        select {
+            color: var(--tint);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        input {
+            font-weight: 600;
+            background: var(--bg);
+            padding: 8px;
+            border-radius: 8px;
+            width: 65px;
+            text-align: center;
+        }
+        .div {
+            height: 1px;
+            background: var(--brd);
+            width: 100%;
+        }
+        .lbl {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--sec);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .amt {
+            font-size: 34px;
+            font-weight: 700;
+        }
+        .cur {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--sec);
+        }
+        .nzd {
+            font-size: 38px;
+            font-weight: 800;
+            color: var(--go);
+        }
+        .status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--sec);
+            text-align: center;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 5px;
+            background: var(--warn);
+            flex-shrink: 0;
+        }
+        .dot.ok {
+            background: var(--go);
+        }
+        .credit {
+            text-align: center;
+            font-size: 11px;
+            color: var(--sec);
+            margin-top: -8px;
+        }
+        .info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1.5px solid var(--sec);
+            color: var(--sec);
+            background: transparent;
+            font-size: 11px;
+            font-weight: 700;
+            font-style: italic;
+            font-family: Georgia, serif;
+            cursor: pointer;
+            margin-left: 6px;
+            vertical-align: middle;
+            line-height: 1;
+            transition: all 0.15s ease;
+        }
+        .info-btn:active {
+            background: var(--sec);
+            color: #ffffff;
+        }
+        .info-popover {
+            background: var(--bg);
+            color: var(--sec);
+            font-size: 12.5px;
+            line-height: 1.4;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-top: 8px;
+        }
+
+        /* Bidding Tab Specific Styles */
+        .header-inline {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--sec);
+            line-height: 1.35;
+        }
+        .header-inline strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+        .hero-value {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.6px;
+            color: var(--tint);
+            line-height: 1.15;
+            margin-top: 2px;
+        }
+        .hero-value.closed {
+            color: var(--danger);
+            letter-spacing: 0.5px;
+        }
+        .hero-value.released {
+            color: var(--go);
+        }
+        .sub-meta {
+            font-size: 13px;
+            color: var(--sec);
+            margin-top: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .pill-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+        .badge-open {
+            background: rgba(0, 122, 255, 0.12);
+            color: var(--tint);
+        }
+        .badge-closed {
+            background: rgba(255, 59, 48, 0.14);
+            color: var(--danger);
+        }
+        .badge-done {
+            background: rgba(142, 142, 147, 0.14);
+            color: var(--sec);
+        }
+        .badge-upcoming {
+            background: rgba(52, 199, 89, 0.12);
+            color: var(--go);
+        }
+    </style>
+</head>
+<body>
+<div class="box">
+    <!-- Top Segmented Tab Navigation -->
+    <div class="segmented-control" id="main-tabs" role="tablist">
+        <button class="seg-btn active" id="tab-btn-tod" role="tab" aria-selected="true" onclick="switchTab('tod')">TOD Calc</button>
+        <button class="seg-btn" id="tab-btn-bid" role="tab" aria-selected="false" onclick="switchTab('bid')">When does bidding close?</button>
+    </div>
+
+    <!-- TAB 1: Existing TOD Calculator -->
+    <div id="panel-tod" class="tab-panel active">
+        <h1>TOD Calculator</h1>
+        <div class="card">
+            <div class="row"><label>Layover Port</label><select id="sel"></select></div>
+            <div class="div"></div>
+            <div>
+                <div class="row">
+                    <div style="display: flex; align-items: center;">
+                        <label id="duty-lbl-1">Duty Time</label>
+                        <button type="button" id="chc-info-btn" class="info-btn" style="display: none;" aria-label="CHC Tour Duty Time info" onclick="toggleChcInfo()">i</button>
+                    </div>
+                    <div class="time-inputs">
+                        <input type="number" id="hrs" placeholder="0" min="0" inputmode="numeric"> <span>h</span>
+                        <input type="number" id="mins" placeholder="0" min="0" max="59" inputmode="numeric"> <span>m</span>
+                    </div>
+                </div>
+                <div id="chc-info-box" class="info-popover" style="display: none;">
+                    For AKL-CHC: Duty hours are calculated by Auckland report time to report time of duty the following day.
+                </div>
+            </div>
+            <!-- Secondary Split CHC Layover Section -->
+            <div id="chc-split-section" style="display: none; flex-direction: column; gap: 14px;">
+                <div class="div"></div>
+                <div class="row"><label>Second Layover Port</label><select id="sel2"></select></div>
+                <div class="div"></div>
+                <div class="row">
+                    <label id="duty-lbl-2">PER Duty Time</label>
+                    <div class="time-inputs">
+                        <input type="number" id="hrs2" placeholder="0" min="0" inputmode="numeric"> <span>h</span>
+                        <input type="number" id="mins2" placeholder="0" min="0" max="59" inputmode="numeric"> <span>m</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div>
+                <div class="lbl">LOCAL ALLOWANCE</div>
+                <div id="loc-standard"><span class="amt" id="loc">0.00</span> <span class="cur" id="cc">NZD</span></div>
+                <div id="loc-split" style="display: none;">
+                    <span class="amt" id="loc-nzd" style="font-size: 26px;">0.00</span> <span class="cur">NZD</span>
+                    <span class="cur" style="margin: 0 4px;">+</span>
+                    <span class="amt" id="loc-port2" style="font-size: 26px;">0.00</span> <span class="cur" id="cc2">AUD</span>
+                </div>
+            </div>
+            <div class="div"></div>
+            <div>
+                <div class="lbl">NZD EQUIVALENT</div>
+                <div class="amt nzd" id="nzd">$0.00</div>
+            </div>
+        </div>
+        <div class="status"><div class="dot" id="dot"></div><span id="st">Updating...</span></div>
+        <div class="credit">Built for fun by TIFA Eddie</div>
+    </div>
+
+    <!-- TAB 2: When does bidding close? -->
+    <div id="panel-bid" class="tab-panel">
+        <h1>When does bidding close?</h1>
+
+        <!-- Role Sub-Tab Selector -->
+        <div class="segmented-control" role="tablist">
+            <button class="seg-btn active" id="role-btn-tifa" role="tab" aria-selected="true" onclick="switchRole('tifa')">TIFA/ISM</button>
+            <button class="seg-btn" id="role-btn-dsm" role="tab" aria-selected="false" onclick="switchRole('dsm')">DSM</button>
+        </div>
+
+        <!-- Primary Countdown Card -->
+        <div class="card">
+            <!-- Bidding Closure Section -->
+            <div>
+                <div class="header-inline" id="bid-header">Bidding closes in</div>
+                <div class="hero-value" id="bid-main-status">-- days, -- hours</div>
+                <div class="sub-meta" id="bid-next-subtext" style="display: none;"></div>
+            </div>
+
+            <div class="div"></div>
+
+            <!-- Roster Release Section -->
+            <div>
+                <div class="header-inline" id="rel-header">Roster release date:</div>
+                <div class="hero-value released" id="rel-main-status" style="font-size: 26px;">-- days, -- hours</div>
+                <div class="sub-meta" id="rel-next-subtext" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- NZ Live Time Footer -->
+        <div class="status">
+            <div class="dot ok"></div>
+            <span id="tz-status">Syncing NZ Time...</span>
+        </div>
+        <div class="credit">Built for fun by TIFA Eddie</div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. TAB NAVIGATION LOGIC
+    // ==========================================
+    function switchTab(tabId) {
+        document.querySelectorAll('#main-tabs .seg-btn').forEach(btn => {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-selected', 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.remove('active');
+        });
+
+        const activeBtn = document.getElementById('tab-btn-' + tabId);
+        const activePanel = document.getElementById('panel-' + tabId);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+            activeBtn.setAttribute('aria-selected', 'true');
+        }
+        if (activePanel) {
+            activePanel.classList.add('active');
+        }
+        if (tabId === 'bid') {
+            switchRole('tifa');
+        }
+    }
+
+    // ==========================================
+    // 2. TOD CALCULATOR LOGIC
+    // ==========================================
+    const ports = [
+        {c:"AKL", label:"AKL Banger", cu:"NZD", r:8.98, fx:1.0},
+        {c:"CHC", label:"CHC Tour", cu:"NZD", r:8.98, fx:1.0},
+        {c:"DPS", cu:"IDR", r:74413.73, fx:0.0000966},
+        {c:"HKG", cu:"HKD", r:50.79, fx:0.2181101},
+        {c:"HNL", cu:"USD", r:7.43, fx:1.7104307},
+        {c:"IAH", cu:"USD", r:6.65, fx:1.7104307},
+        {c:"ICN", cu:"KRW", r:7428.15, fx:0.0012585},
+        {c:"JFK", cu:"USD", r:10.63, fx:1.7104307},
+        {c:"LAX", cu:"USD", r:6.81, fx:1.7104307},
+        {c:"NRT", cu:"JPY", r:766.54, fx:0.0107716},
+        {c:"PER", cu:"AUD", r:7.88, fx:1.2263116},
+        {c:"PVG", cu:"CNY", r:41.00, fx:0.2545268},
+        {c:"SFO", cu:"USD", r:6.73, fx:1.7104307},
+        {c:"SIN", cu:"SGD", r:8.40, fx:1.3458739},
+        {c:"TPE", cu:"TWD", r:196.12, fx:0.0538701},
+        {c:"YVR", cu:"CAD", r:8.20, fx:1.2348018}
+    ];
+
+    let fxLive = {};
+    const sel = document.getElementById('sel');
+    const hrs = document.getElementById('hrs');
+    const mins = document.getElementById('mins');
+    const sel2 = document.getElementById('sel2');
+    const hrs2 = document.getElementById('hrs2');
+    const mins2 = document.getElementById('mins2');
+
+    ports.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p.c; o.textContent = p.label || p.c; sel.appendChild(o);
+    });
+    sel.value = "AKL";
+
+    ["PER", "SIN", "NRT", "DPS"].forEach(code => {
+        const o = document.createElement('option');
+        o.value = code; o.textContent = code; sel2.appendChild(o);
+    });
+    sel2.value = "PER";
+
+    function toggleChcInfo() {
+        const box = document.getElementById('chc-info-box');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function calc() {
+        const p = ports.find(x => x.c === sel.value);
+        const h = parseFloat(hrs.value) || 0;
+        const m = parseFloat(mins.value) || 0;
+        
+        const totalHours = h + (m / 60);
+        const a = totalHours * p.r;
+
+        const isCHC = sel.value === "CHC";
+        document.getElementById('duty-lbl-1').textContent = isCHC ? "CHC Tour Duty Time" : "Duty Time";
+        document.getElementById('chc-info-btn').style.display = isCHC ? "inline-flex" : "none";
+        if (!isCHC) {
+            document.getElementById('chc-info-box').style.display = "none";
+        }
+        document.getElementById('chc-split-section').style.display = isCHC ? "flex" : "none";
+        document.getElementById('loc-standard').style.display = isCHC ? "none" : "block";
+        document.getElementById('loc-split').style.display = isCHC ? "block" : "none";
+
+        if (isCHC) {
+            const p2 = ports.find(x => x.c === sel2.value);
+            document.getElementById('duty-lbl-2').textContent = `${p2.c} Duty Time`;
+            const h2 = parseFloat(hrs2.value) || 0;
+            const m2 = parseFloat(mins2.value) || 0;
+            const totalHours2 = h2 + (m2 / 60);
+            const a2 = totalHours2 * p2.r;
+
+            document.getElementById('loc-nzd').textContent = a.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('loc-port2').textContent = a2.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('cc2').textContent = p2.cu;
+
+            let n2 = 0;
+            if (p2.cu === "NZD") {
+                n2 = a2;
+            } else if (fxLive[p2.cu] > 0) {
+                n2 = a2 / fxLive[p2.cu];
+            } else {
+                n2 = a2 * p2.fx;
+            }
+
+            const totalNZD = a + n2;
+            document.getElementById('nzd').textContent = totalNZD.toLocaleString('en-NZ', {style: 'currency', currency: 'NZD'});
+        } else {
+            document.getElementById('loc').textContent = a.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('cc').textContent = p.cu;
+
+            let n = 0;
+            if (p.cu === "NZD") {
+                n = a;
+            } else if (fxLive[p.cu] > 0) {
+                n = a / fxLive[p.cu];
+            } else {
+                n = a * p.fx;
+            }
+
+            document.getElementById('nzd').textContent = n.toLocaleString('en-NZ', {style: 'currency', currency: 'NZD'});
+        }
+    }
+
+    async function getFX() {
+        try {
+            const res = await fetch('https://open.er-api.com/v6/latest/NZD');
+            if(!res.ok) throw new Error();
+            const data = await res.json();
+            fxLive = data.rates || {};
+            
+            const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            document.getElementById('dot').classList.add('ok');
+            document.getElementById('st').textContent = `Live FX active (${time})`;
+        } catch (e) {
+            document.getElementById('st').textContent = "Using offline snapshot";
+        }
+        calc();
+    }
+
+    sel.addEventListener('change', calc);
+    hrs.addEventListener('input', calc);
+    mins.addEventListener('input', calc);
+    sel2.addEventListener('change', calc);
+    hrs2.addEventListener('input', calc);
+    mins2.addEventListener('input', calc);
+    getFX();
+
+    // ==========================================
+    // 3. ROSTER BIDDING SCHEDULE & NZ TIMEZONE
+    // ==========================================
+    let currentRole = 'tifa';
+
+    function switchRole(role) {
+        currentRole = role;
+        document.getElementById('role-btn-tifa').classList.toggle('active', role === 'tifa');
+        document.getElementById('role-btn-tifa').setAttribute('aria-selected', role === 'tifa' ? 'true' : 'false');
+        document.getElementById('role-btn-dsm').classList.toggle('active', role === 'dsm');
+        document.getElementById('role-btn-dsm').setAttribute('aria-selected', role === 'dsm' ? 'true' : 'false');
+        updateBiddingUI();
+    }
+
+    const rosterData = [
+        { id: "R01", tifaCloseDate: "2026-11-24", dsmCloseDate: "2026-11-10", releaseDate: "2026-12-02" },
+        { id: "R02", tifaCloseDate: "2027-01-05", dsmCloseDate: "2026-12-21", releaseDate: "2027-01-13" },
+        { id: "R03", tifaCloseDate: "2027-02-02", dsmCloseDate: "2027-01-19", releaseDate: "2027-02-10" },
+        { id: "R04", tifaCloseDate: "2027-03-02", dsmCloseDate: "2027-02-16", releaseDate: "2027-03-10" },
+        { id: "R05", tifaCloseDate: "2027-03-30", dsmCloseDate: "2027-03-16", releaseDate: "2027-04-07" },
+        { id: "R06", tifaCloseDate: "2027-04-27", dsmCloseDate: "2027-04-13", releaseDate: "2027-05-05" },
+        { id: "R07", tifaCloseDate: "2027-05-25", dsmCloseDate: "2027-05-11", releaseDate: "2027-06-02" },
+        { id: "R08", tifaCloseDate: "2027-06-22", dsmCloseDate: "2027-06-08", releaseDate: "2027-06-30" },
+        { id: "R09", tifaCloseDate: "2027-07-20", dsmCloseDate: "2027-07-06", releaseDate: "2027-07-28" },
+        { id: "R10", tifaCloseDate: "2027-08-17", dsmCloseDate: "2027-08-03", releaseDate: "2027-08-25" },
+        { id: "R11", tifaCloseDate: "2027-09-14", dsmCloseDate: "2027-08-31", releaseDate: "2027-09-22" },
+        { id: "R12", tifaCloseDate: "2027-10-12", dsmCloseDate: "2027-09-28", releaseDate: "2027-10-20" },
+        { id: "R13", tifaCloseDate: "2027-11-09", dsmCloseDate: "2027-10-26", releaseDate: "2027-11-17" },
+        { id: "R01", tifaCloseDate: "2027-12-07", dsmCloseDate: "2027-11-23", releaseDate: "2027-12-15" }
+    ];
+
+    /**
+     * Converts a YYYY-MM-DD date string and HH:MM time in Pacific/Auckland
+     * to an exact UTC epoch timestamp (handling NZST/NZDT automatically).
+     */
+    function getNZEpoch(dateStr, timeStr) {
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const [hour, minute] = timeStr.split(':').map(Number);
+
+        const utcGuess = Date.UTC(year, month - 1, day, hour, minute, 0);
+        const tzParts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Pacific/Auckland',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).formatToParts(new Date(utcGuess));
+
+        const getPart = (type) => Number(tzParts.find(p => p.type === type).value);
+        const nzHour = getPart('hour') === 24 ? 0 : getPart('hour');
+        const nzAsUtc = Date.UTC(
+            getPart('year'),
+            getPart('month') - 1,
+            getPart('day'),
+            nzHour,
+            getPart('minute'),
+            getPart('second')
+        );
+
+        const offsetMs = nzAsUtc - utcGuess;
+        return utcGuess - offsetMs;
+    }
+
+    function formatNZDateTime(epochMs, includeTime = false) {
+        const opts = {
+            timeZone: 'Pacific/Auckland',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        };
+        if (includeTime) {
+            opts.hour = '2-digit';
+            opts.minute = '2-digit';
+            opts.hour12 = false;
+        }
+        return new Intl.DateTimeFormat('en-NZ', opts).format(new Date(epochMs)) + ' NZ';
+    }
+
+    function formatDeviceLocal(epochMs) {
+        return new Intl.DateTimeFormat(undefined, {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+        }).format(new Date(epochMs));
+    }
+
+    /**
+     * Formats duration in milliseconds as "X days, X hours"
+     */
+    function formatCountdown(diffMs) {
+        if (diffMs <= 0) return "0 days, 0 hours";
+        const totalHours = Math.floor(diffMs / 3600000);
+        const days = Math.floor(totalHours / 24);
+        const hours = totalHours % 24;
+
+        const dayStr = `${days} ${days === 1 ? 'day' : 'days'}`;
+        const hrStr = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+
+        return `${dayStr}, ${hrStr}`;
+    }
+
+    /**
+     * Finds the active or next upcoming roster cycle based on current device time
+     */
+    function getAutoActiveRoster(nowMs) {
+        const closeTimeStr = currentRole === 'dsm' ? "09:00" : "23:59";
+        for (let i = 0; i < rosterData.length; i++) {
+            const r = rosterData[i];
+            const closeDate = currentRole === 'dsm' ? r.dsmCloseDate : r.tifaCloseDate;
+            const endEpoch = Math.max(getNZEpoch(closeDate, closeTimeStr), getNZEpoch(r.releaseDate, "23:59"));
+            if (nowMs <= endEpoch) {
+                return { current: r, next: rosterData[i + 1] || null };
+            }
+        }
+        return { current: rosterData[rosterData.length - 1], next: null };
+    }
+
+    function updateBiddingUI() {
+        const nowMs = Date.now();
+        const closeTimeStr = currentRole === 'dsm' ? "09:00" : "23:59";
+
+        const { current: cycle, next: nextCycle } = getAutoActiveRoster(nowMs);
+        const activeCloseDate = currentRole === 'dsm' ? cycle.dsmCloseDate : cycle.tifaCloseDate;
+
+        const closeEpoch = getNZEpoch(activeCloseDate, closeTimeStr);
+        const releaseStartEpoch = getNZEpoch(cycle.releaseDate, "00:00");
+        const releaseEndEpoch = getNZEpoch(cycle.releaseDate, "23:59");
+
+        const closeNZFormatted = formatNZDateTime(closeEpoch, false);
+        const releaseNZFormatted = formatNZDateTime(releaseStartEpoch, false);
+
+        const bidHeader = document.getElementById('bid-header');
+        const bidMain = document.getElementById('bid-main-status');
+        const bidNextSubtext = document.getElementById('bid-next-subtext');
+
+        const relHeader = document.getElementById('rel-header');
+        const relMain = document.getElementById('rel-main-status');
+        const relNextSubtext = document.getElementById('rel-next-subtext');
+
+        // 1. Bidding Closure State Logic
+        if (nowMs < closeEpoch) {
+            const countdownStr = formatCountdown(closeEpoch - nowMs);
+            bidHeader.textContent = `Bidding closes in (${closeNZFormatted})`;
+            bidMain.textContent = countdownStr;
+            bidMain.className = "hero-value";
+            bidNextSubtext.style.display = "none";
+        } else {
+            // Between bidding closure date and roster release (or after): show CLOSED under "Bidding closes in:"
+            bidHeader.textContent = `Bidding closes in:`;
+            bidMain.textContent = "CLOSED";
+            bidMain.className = "hero-value closed";
+
+            if (nextCycle) {
+                const nextCloseDate = currentRole === 'dsm' ? nextCycle.dsmCloseDate : nextCycle.tifaCloseDate;
+                const nextCloseEpoch = getNZEpoch(nextCloseDate, closeTimeStr);
+                const nextCloseFormatted = formatNZDateTime(nextCloseEpoch, false);
+                bidNextSubtext.textContent = `Next bid close (${nextCycle.id}): ${nextCloseFormatted}`;
+                bidNextSubtext.style.display = "flex";
+            } else {
+                bidNextSubtext.style.display = "none";
+            }
+        }
+
+        // 2. Roster Release State Logic
+        if (nowMs < releaseStartEpoch) {
+            const relCountdownStr = formatCountdown(releaseStartEpoch - nowMs);
+            relHeader.textContent = `Roster release date: (${releaseNZFormatted})`;
+            relMain.textContent = relCountdownStr;
+            relMain.className = "hero-value released";
+            relNextSubtext.style.display = "none";
+        } else if (nowMs <= releaseEndEpoch) {
+            relHeader.textContent = `Roster release date: (${releaseNZFormatted})`;
+            relMain.textContent = "Today";
+            relMain.className = "hero-value released";
+
+            if (nextCycle) {
+                const nextReleaseEpoch = getNZEpoch(nextCycle.releaseDate, "00:00");
+                const nextReleaseFormatted = formatNZDateTime(nextReleaseEpoch, false);
+                relNextSubtext.textContent = `Next release (${nextCycle.id}): ${nextReleaseFormatted}`;
+                relNextSubtext.style.display = "flex";
+            } else {
+                relNextSubtext.style.display = "none";
+            }
+        } else {
+            relHeader.textContent = `Roster release date: (${releaseNZFormatted})`;
+            relMain.textContent = "Released";
+            relMain.className = "hero-value released";
+            relNextSubtext.style.display = "none";
+        }
+
+        // 3. Live NZ Time Footer
+        const liveNZTime = new Intl.DateTimeFormat('en-NZ', {
+            timeZone: 'Pacific/Auckland',
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        }).format(new Date(nowMs));
+        document.getElementById('tz-status').textContent = `Current NZ Time: ${liveNZTime}`;
+    }
+
+    // Initialize and keep updated every second
+    updateBiddingUI();
+    setInterval(updateBiddingUI, 1000);
+</script>
+</body>
+</html>
